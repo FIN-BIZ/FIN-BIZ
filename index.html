@@ -146,6 +146,17 @@
     .bank-badge.vtb { color: #005596; border-color: #005596; }
     .bank-badge.agri { color: #8a191f; border-color: #8a191f; }
 
+    /* CLOUD INFRASTRUCTURE PARTNERS */
+    .cloud-partners { padding: 70px 0; background: #f7f9f7; border-bottom: 1px solid var(--line); }
+    .cloud-partners-heading { max-width: 700px; margin: 0 auto 30px; text-align: center; }
+    .cloud-partners-heading .eyebrow { justify-content: center; margin-bottom: 10px; }
+    .cloud-partners-heading .section-title { font-size: clamp(30px, 3.5vw, 42px); }
+    .cloud-partners-heading .section-lead { margin: 12px auto 0; font-size: 14px; }
+    .cloud-partners-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 780px; margin: 0 auto; }
+    .cloud-partner-card { display: flex; min-height: 132px; align-items: center; justify-content: center; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 5px 20px rgb(36 51 41 / 4%); transition: transform .2s ease, box-shadow .2s ease; }
+    .cloud-partner-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(36 51 41 / 9%); }
+    .cloud-partner-card img { width: min(100%, 310px); height: 76px; object-fit: contain; }
+
     /* LOAN CALCULATOR */
     .calc-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; background: #ffffff; padding: 40px; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.03); }
     .calc-input-group { display: flex; flex-direction: column; gap: 22px; }
@@ -212,6 +223,9 @@
       .calc-box { padding: 20px; }
       .bank-logos { gap: 10px; }
       .bank-badge { padding: 8px 16px; font-size: 12px; }
+      .cloud-partners { padding: 52px 0; }
+      .cloud-partners-grid { grid-template-columns: 1fr; gap: 12px; }
+      .cloud-partner-card { min-height: 112px; padding: 18px; }
     }
   </style>
   <link rel="stylesheet" href="assets/finbiz-visual-refresh.css">
@@ -329,6 +343,24 @@
         <span class="bank-badge bidv">BIDV</span>
         <span class="bank-badge vtb">VIETINBANK</span>
         <span class="bank-badge agri">AGRIBANK</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="cloud-partners" aria-labelledby="cloud-partners-title">
+    <div class="wrap">
+      <div class="cloud-partners-heading">
+        <p class="eyebrow">Hạ tầng công nghệ</p>
+        <h2 class="section-title" id="cloud-partners-title">Đối tác hạ tầng đám mây</h2>
+        <p class="section-lead">Các chương trình công nghệ hỗ trợ FINBIZ xây dựng dịch vụ số an toàn và linh hoạt cho doanh nghiệp.</p>
+      </div>
+      <div class="cloud-partners-grid">
+        <a class="cloud-partner-card" href="https://cloud.google.com/startup" target="_blank" rel="noopener noreferrer" aria-label="Tìm hiểu Google Cloud for Startups">
+          <img src="assets/partners/google-cloud-startups.webp" alt="Google Cloud for Startups" width="500" height="120" loading="lazy" decoding="async">
+        </a>
+        <a class="cloud-partner-card" href="https://www.cloudflare.com/forstartups/" target="_blank" rel="noopener noreferrer" aria-label="Tìm hiểu Cloudflare for Startups">
+          <img src="assets/partners/cloudflare-startups.webp" alt="Cloudflare for Startups" width="500" height="120" loading="lazy" decoding="async">
+        </a>
       </div>
     </div>
   </section>
