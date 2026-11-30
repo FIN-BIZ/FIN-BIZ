@@ -40,15 +40,19 @@ const setStatus = (element, message, isError = false) => {
 };
 
 const readableError = (error) => {
-  const originalMessage = String(error?.message || '');
+  const originalMessage = String(error?.message || error?.msg || '');
   const message = originalMessage.toLowerCase();
-  const code = String(error?.code || '').toLowerCase();
+  const code = String(error?.error_code || error?.code || '').toLowerCase();
   const status = Number(error?.status);
   const serverDetails = [
     code ? `mã ${code}` : '',
     Number.isFinite(status) && status > 0 ? `HTTP ${status}` : '',
     originalMessage && originalMessage.toLowerCase() !== code ? originalMessage : ''
   ].filter(Boolean).join(' · ');
+
+  if (message.includes('unsupported provider') || message.includes('provider is not enabled')) {
+    return 'Google chưa được bật trong Supabase. Mở Dashboard dự án → Authentication → Sign In / Providers → Google, bật provider và lưu. Sau đó cấu hình Google Client ID/Secret cùng callback theo hướng dẫn; website không thể tự bật provider trong Dashboard.';
+  }
 
   // Kiểm tra rate limit trước lỗi gửi email tổng quát.
   if (
