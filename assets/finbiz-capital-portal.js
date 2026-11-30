@@ -159,6 +159,69 @@ if (!config?.url || !config?.anonKey) {
       parent.append(element);
       return element;
     };
+    const buildPreliminaryAssessment = (application, documents) => {
+      const categories = new Set(documents.map((document) => document.document_type));
+      let score = 45;
+      score += application.industry ? 5 : 0;
+      score += application.founded_year && new Date().getFullYear() - Number(application.founded_year) >= 2 ? 8 : 3;
+      score += application.collateral_status === 'Có tài sản bảo đảm' ? 10 : 4;
+      score += categories.has('legal') ? 10 : 0;
+      score += categories.has('financial') ? 12 : 0;
+      score += categories.has('operational') ? 8 : 0;
+      score += categories.has('collateral') ? 7 : 0;
+      score = Math.min(100, score);
+      const riskLevel = score >= 75 ? 'Thấp' : score >= 55 ? 'Trung bình' : 'Cần bổ sung';
+      const approvalProbability = Math.min(92, Math.max(35, score - 4));
+      const missing = ['legal', 'financial', 'operational'].filter((category) => !categories.has(category));
+      const summary = missing.length
+        ? `Hồ sơ mới đạt ${score}/100. Cần bổ sung nhóm ${missing.map((category) => categoryNames[category]).join(', ')} để thẩm định đầy đủ.`
+        : `Hồ sơ đạt ${score}/100. Đầy đủ ba nhóm hồ sơ nền tảng; có thể chuyển sang bước thẩm định chuyên sâu.`;
+      return { score, riskLevel, approvalProbability, summary };
+    };
+    const renderAssessment = (card, application, documents) => {
+      const assessment = buildPreliminaryAssessment(application, documents);
+      const panel = document.createElement('section');
+      panel.className = 'capital-ai-assessment';
+      appendText(panel, 'p', 'capital-card-kicker', 'FINBIZ AI CREDIT PREVIEW');
+      appendText(panel, 'h5', '', 'Báo cáo thẩm định sơ bộ');
+
+      const metrics = document.createElement('div');
+      metrics.className = 'capital-ai-metrics';
+      for (const [label, value, suffix] of [
+        ['Điểm tín dụng', String(assessment.score), '/100'],
+        ['Mức rủi ro', assessment.riskLevel, ''],
+        ['Xác suất tiếp cận', String(assessment.approvalProbability), '%']
+      ]) {
+        const metric = document.createElement('div');
+        appendText(metric, 'span', '', label);
+        appendText(metric, 'strong', '', `${value}${suffix}`);
+        metrics.append(metric);
+      }
+      panel.append(metrics);
+      appendText(panel, 'p', 'capital-ai-summary', assessment.summary);
+
+      const routes = document.createElement('div');
+      routes.className = 'capital-ai-routes';
+      const operationalBoost = documents.some((document) => document.document_type === 'operational') ? 5 : 0;
+      const routeItems = [
+        ['Ngân hàng doanh nghiệp', Math.min(94, assessment.score + 7)],
+        ['Factoring / Khoản phải thu', Math.min(92, assessment.score + operationalBoost)],
+        ['Quỹ / P2P SME', Math.min(88, assessment.score)]
+      ];
+      for (const [label, probability] of routeItems) {
+        const route = document.createElement('div');
+        appendText(route, 'span', '', label);
+        appendText(route, 'strong', '', `${probability}%`);
+        routes.append(route);
+      }
+      panel.append(routes);
+
+      const sources = document.createElement('p');
+      sources.className = 'capital-ai-disclaimer';
+      sources.textContent = 'Kết quả hiện là điểm sơ bộ dựa trên độ đầy đủ hồ sơ và dữ liệu doanh nghiệp, chưa phải kết quả cho vay hoặc phê duyệt chính thức.';
+      panel.append(sources);
+      card.append(panel);
+    };
     const renderApplications = (applications, documents) => {
       applicationsList.replaceChildren();
       applicationCount.textContent = `${applications.length} hồ sơ`;
@@ -195,6 +258,7 @@ if (!config?.url || !config?.anonKey) {
           facts.append(fact);
         }
         card.append(facts);
+        renderAssessment(card, application, appDocuments);
 
         const progress = document.createElement('ol');
         progress.className = 'capital-application-progress';
@@ -270,7 +334,7 @@ if (!config?.url || !config?.anonKey) {
       setStatus(authStatus, 'Đang tải hồ sơ của bạn...');
       const { data: applications, error: applicationsError } = await supabase
         .from('capital_applications')
-        .select('id, company, business_type, funding_need, amount, status, created_at')
+        .select('id, company, business_type, funding_need, amount, status, created_at, industry, founded_year, collateral_status')
         .eq('owner_id', user.id)
         .order('created_at', { ascending: false });
       if (applicationsError) throw applicationsError;
@@ -557,7 +621,15 @@ if (!config?.url || !config?.anonKey) {
             company: String(formData.get('company') || ''),
             representative: String(formData.get('fullname') || ''),
             phone: String(formData.get('phone') || ''),
-            note: String(formData.get('note') || '')
+            note: String(formData.get('note') || ''),
+            tax_code: String(formData.get('taxCode') || ''),
+            industry: String(formData.get('industry') || ''),
+            founded_year: Number(formData.get('foundedYear') || 0) || null,
+            business_address: String(formData.get('businessAddress') || ''),
+            website: String(formData.get('website') || ''),
+            loan_purpose: String(formData.get('loanPurpose') || ''),
+            loan_term: String(formData.get('loanTerm') || ''),
+            collateral_status: String(formData.get('collateralStatus') || '')
           })
           .select('id')
           .single();

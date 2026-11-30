@@ -33,6 +33,16 @@ create table if not exists public.capital_applications (
   created_at timestamptz not null default now()
 );
 
+alter table public.capital_applications
+  add column if not exists tax_code text,
+  add column if not exists industry text,
+  add column if not exists founded_year integer,
+  add column if not exists business_address text,
+  add column if not exists website text,
+  add column if not exists loan_purpose text,
+  add column if not exists loan_term text,
+  add column if not exists collateral_status text;
+
 create table if not exists public.capital_documents (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.capital_applications(id) on delete cascade,

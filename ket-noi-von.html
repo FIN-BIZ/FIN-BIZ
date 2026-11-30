@@ -153,6 +153,28 @@
                     <label for="loanAmount">Số vốn dự kiến cần <span>*</span></label>
                     <input id="loanAmount" name="loanAmount" type="text" inputmode="numeric" maxlength="100" placeholder="Ví dụ: 2.000.000.000 VNĐ" required>
                   </div>
+                  <div class="capital-field">
+                    <label for="loanPurpose">Mục đích sử dụng vốn <span>*</span></label>
+                    <input id="loanPurpose" name="loanPurpose" type="text" maxlength="300" placeholder="Ví dụ: Bổ sung nguyên vật liệu theo đơn hàng" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="loanTerm">Thời hạn vay mong muốn <span>*</span></label>
+                    <select id="loanTerm" name="loanTerm" required>
+                      <option value="Dưới 6 tháng">Dưới 6 tháng</option>
+                      <option value="6 - 12 tháng">6 - 12 tháng</option>
+                      <option value="12 - 24 tháng">12 - 24 tháng</option>
+                      <option value="24 - 36 tháng">24 - 36 tháng</option>
+                      <option value="Trên 36 tháng">Trên 36 tháng</option>
+                    </select>
+                  </div>
+                  <div class="capital-field">
+                    <label for="collateralStatus">Tài sản bảo đảm <span>*</span></label>
+                    <select id="collateralStatus" name="collateralStatus" required>
+                      <option value="Có tài sản bảo đảm">Có tài sản bảo đảm</option>
+                      <option value="Chưa có tài sản bảo đảm">Chưa có tài sản bảo đảm</option>
+                      <option value="Cần tư vấn phương án khác">Cần tư vấn phương án khác</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
@@ -162,6 +184,26 @@
                   <div class="capital-field">
                     <label for="company">Tên doanh nghiệp / hộ kinh doanh <span>*</span></label>
                     <input id="company" name="company" type="text" maxlength="200" autocomplete="organization" placeholder="Tên đơn vị" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="taxCode">Mã số thuế <span>*</span></label>
+                    <input id="taxCode" name="taxCode" type="text" maxlength="30" autocomplete="off" placeholder="Mã số thuế doanh nghiệp" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="industry">Ngành nghề <span>*</span></label>
+                    <input id="industry" name="industry" type="text" maxlength="200" placeholder="Ví dụ: Sản xuất thực phẩm" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="foundedYear">Năm thành lập <span>*</span></label>
+                    <input id="foundedYear" name="foundedYear" type="number" min="1900" max="2026" placeholder="Ví dụ: 2018" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="businessAddress">Địa chỉ kinh doanh <span>*</span></label>
+                    <input id="businessAddress" name="businessAddress" type="text" maxlength="300" autocomplete="street-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành" required>
+                  </div>
+                  <div class="capital-field">
+                    <label for="website">Website / Facebook</label>
+                    <input id="website" name="website" type="text" maxlength="300" autocomplete="url" placeholder="https:// hoặc facebook.com/...">
                   </div>
                   <div class="capital-field">
                     <label for="fullname">Người đại diện liên hệ <span>*</span></label>

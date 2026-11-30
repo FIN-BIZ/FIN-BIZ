@@ -508,6 +508,75 @@ body {
   background: #f1f4f2;
   color: #59695f;
 }
+.capital-ai-assessment {
+  margin-top: 13px;
+  padding: 16px;
+  border: 1px solid #dbe8df;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f3f8f4, #edf6f3);
+}
+.capital-ai-assessment h5 {
+  margin: 5px 0 12px;
+  color: #1d2b25;
+  font-size: 15px;
+}
+.capital-ai-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.capital-ai-metrics div {
+  padding: 11px;
+  border: 1px solid #e1ebe4;
+  border-radius: 8px;
+  background: #fff;
+}
+.capital-ai-metrics span,
+.capital-ai-metrics strong {
+  display: block;
+}
+.capital-ai-metrics span {
+  margin-bottom: 5px;
+  color: #718076;
+  font-size: 9px;
+}
+.capital-ai-metrics strong {
+  color: #174c3b;
+  font-size: 16px;
+}
+.capital-ai-summary {
+  margin: 12px 0 6px;
+  color: #425349;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.capital-ai-disclaimer {
+  margin: 0;
+  color: #7a887f;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.capital-ai-routes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.capital-ai-routes div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #daeae1;
+  color: #45594d;
+  font-size: 9px;
+}
+.capital-ai-routes strong {
+  color: #174c3b;
+  white-space: nowrap;
+}
 .capital-application-facts {
   display: flex;
   flex-wrap: wrap;
@@ -997,6 +1066,10 @@ body {
   .capital-document-history li {
     flex-direction: column;
     gap: 2px;
+  }
+  .capital-ai-metrics,
+  .capital-ai-routes {
+    grid-template-columns: 1fr;
   }
 }
 
