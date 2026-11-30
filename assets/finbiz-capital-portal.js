@@ -40,9 +40,15 @@ const setStatus = (element, message, isError = false) => {
 };
 
 const readableError = (error) => {
-  const message = String(error?.message || '').toLowerCase();
+  const originalMessage = String(error?.message || '');
+  const message = originalMessage.toLowerCase();
   const code = String(error?.code || '').toLowerCase();
   const status = Number(error?.status);
+  const serverDetails = [
+    code ? `mã ${code}` : '',
+    Number.isFinite(status) && status > 0 ? `HTTP ${status}` : '',
+    originalMessage && originalMessage.toLowerCase() !== code ? originalMessage : ''
+  ].filter(Boolean).join(' · ');
 
   // Kiểm tra rate limit trước lỗi gửi email tổng quát.
   if (
@@ -71,10 +77,10 @@ const readableError = (error) => {
     || message.includes('error sending email')
     || message.includes('error sending magic link email')
   ) {
-    return 'Supabase không gửi được email. Kiểm tra Authentication → SMTP Settings và xem Authentication → Logs để biết lỗi phía máy chủ email.';
+    return `Supabase từ chối gửi email${serverDetails ? ` (${serverDetails})` : ''}. Cần bật Custom SMTP trong Supabase → Authentication → SMTP Settings, dùng địa chỉ From thuộc tên miền đã xác minh và kiểm tra Authentication → Logs. SMTP là cấu hình phía máy chủ, không thể sửa bằng mã trên website.`;
   }
 
-  return 'Không thể hoàn tất yêu cầu. Hãy kiểm tra Authentication → Logs hoặc thử lại sau.';
+  return `Không thể hoàn tất yêu cầu${serverDetails ? ` (${serverDetails})` : ''}. Kiểm tra Authentication → Logs hoặc thử lại sau.`;
 };
 
 if (!(authForm instanceof HTMLFormElement)
