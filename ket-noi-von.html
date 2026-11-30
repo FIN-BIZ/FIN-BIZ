@@ -88,24 +88,18 @@
               <span class="capital-help-icon" aria-hidden="true">🔒</span>
               <div>
                 <h3 id="capitalAuthTitle">Đăng nhập bảo mật để gửi hồ sơ</h3>
-                <p>Nhập số điện thoại để nhận mã OTP qua SMS. Tệp không được công khai và tài khoản khác không thể truy cập hồ sơ của bạn.</p>
+                <p>Đăng nhập bằng tài khoản Google. Hồ sơ chỉ được mở sau khi xác thực và không công khai cho tài khoản khác.</p>
               </div>
             </div>
             <form id="capitalAuthForm" onsubmit="return false">
               <div class="capital-auth-controls">
-                <label class="sr-only" for="capitalPhone">Số điện thoại</label>
-                <input id="capitalPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+84 9xx xxx xxx" required>
-                <button class="capital-auth-button" type="submit">Gửi mã OTP</button>
+                <button class="capital-auth-button capital-google-button" type="submit">Tiếp tục với Google</button>
               </div>
-              <div class="capital-auth-controls capital-auth-otp" id="capitalOtpControls" hidden>
-                <label class="sr-only" for="capitalOtp">Mã OTP</label>
-                <input id="capitalOtp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" placeholder="Nhập mã OTP" aria-describedby="capitalAuthStatus">
-                <button class="capital-auth-button" id="capitalVerifyOtp" type="button">Xác nhận mã</button>
-              </div>
+              <p class="capital-auth-provider-note">Không gửi OTP qua SMS hoặc email. Google có thể yêu cầu bạn xác nhận tài khoản.</p>
               <p class="form-status" id="capitalAuthStatus" role="status" aria-live="polite">Cổng tải hồ sơ chưa được kích hoạt. Chưa có tệp nào được gửi. Vui lòng liên hệ FINBIZ qua số 0358 608 830.</p>
             </form>
             <div class="capital-session" id="capitalSession" hidden>
-              <span>Đã xác thực số điện thoại: <strong id="capitalSessionEmail"></strong></span>
+              <span>Đã đăng nhập: <strong id="capitalSessionEmail"></strong></span>
               <button class="capital-signout" id="capitalSignOut" type="button">Đăng xuất</button>
             </div>
           </section>

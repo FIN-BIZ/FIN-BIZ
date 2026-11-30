@@ -77,9 +77,10 @@
 .capital-auth-heading p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .capital-auth-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 16px; }
 .capital-auth-controls input { min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfb; font: inherit; font-size: 13px; }
-.capital-auth-otp[hidden] { display: none; }
 .capital-auth-button, .capital-signout { min-height: 42px; padding: 0 15px; border: 1px solid var(--pine); border-radius: 8px; background: var(--pine); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .capital-auth-button:hover, .capital-signout:hover { background: #103b2e; }
+.capital-google-button { width: 100%; }
+.capital-auth-provider-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 .capital-session { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .capital-session strong { color: var(--pine); }
 .capital-signout { min-height: 34px; background: #fff; color: var(--pine); }
