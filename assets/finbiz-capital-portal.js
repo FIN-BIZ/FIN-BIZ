@@ -11,6 +11,9 @@ const newApplicationButton = document.getElementById('capitalNewApplication');
 const sessionPanel = document.getElementById('capitalSession');
 const sessionEmail = document.getElementById('capitalSessionEmail');
 const signOutButton = document.getElementById('capitalSignOut');
+const otpControls = document.getElementById('capitalOtpControls');
+const otpInput = document.getElementById('capitalOtp');
+const verifyOtpButton = document.getElementById('capitalVerifyOtp');
 const applicationForm = document.getElementById('capitalLeadForm');
 const applicationFields = document.getElementById('capitalApplicationFields');
 const applicationStatus = document.getElementById('capitalApplicationStatus');
@@ -39,6 +42,16 @@ const setStatus = (element, message, isError = false) => {
   element.classList.toggle('form-status-error', isError);
 };
 
+const normalizePhone = (value) => {
+  const phone = value.trim().replace(/[\s()-]/g, '');
+  const e164 = phone.startsWith('0')
+    ? `+84${phone.slice(1)}`
+    : phone.startsWith('84')
+      ? `+${phone}`
+      : phone;
+  return /^\+[1-9]\d{7,14}$/.test(e164) ? e164 : null;
+};
+
 const readableError = (error) => {
   const originalMessage = String(error?.message || '');
   const message = originalMessage.toLowerCase();
@@ -54,30 +67,16 @@ const readableError = (error) => {
   if (
     status === 429
     || code === 'over_email_send_rate_limit'
+    || code === 'over_sms_send_rate_limit'
     || message.includes('rate limit')
     || message.includes('too many requests')
     || message.includes('only request this after')
   ) {
-    return 'Yêu cầu gửi email đang bị giới hạn hoặc còn trong thời gian chờ. Đừng gửi lại liên tục; hãy đợi cooldown rồi thử một lần. Nếu vẫn lỗi, kiểm tra Authentication → Rate Limits và cấu hình Custom SMTP.';
+    return 'Supabase đang giới hạn gửi mã SMS hoặc yêu cầu đang trong thời gian chờ. Đừng yêu cầu gửi lại liên tục; hãy đợi cooldown rồi thử một lần. Nếu vẫn lỗi, kiểm tra Authentication → Rate Limits và log của nhà cung cấp SMS.';
   }
 
-  if (
-    code === 'email_address_not_authorized'
-    || message.includes('email address not authorized')
-  ) {
-    return 'Máy chủ email chưa cho phép gửi tới địa chỉ này. Kiểm tra Custom SMTP và xác minh địa chỉ From; nếu dùng SMTP mặc định, email người nhận có thể không được hỗ trợ.';
-  }
-
-  if (message.includes('invalid login credentials')) {
-    return 'Không thể xác thực email. Hãy dùng liên kết mới nhất trong hộp thư.';
-  }
-
-  if (
-    message.includes('error sending confirmation email')
-    || message.includes('error sending email')
-    || message.includes('error sending magic link email')
-  ) {
-    return `Supabase từ chối gửi email${serverDetails ? ` (${serverDetails})` : ''}. Cần bật Custom SMTP trong Supabase → Authentication → SMTP Settings, dùng địa chỉ From thuộc tên miền đã xác minh và kiểm tra Authentication → Logs. SMTP là cấu hình phía máy chủ, không thể sửa bằng mã trên website.`;
+  if (message.includes('sms') || message.includes('phone')) {
+    return `Không thể xử lý OTP SMS${serverDetails ? ` (${serverDetails})` : ''}. Kiểm tra nhà cung cấp SMS và mẫu tin nhắn trong Supabase → Authentication → Providers → Phone, cùng log xác thực của dự án.`;
   }
 
   return `Không thể hoàn tất yêu cầu${serverDetails ? ` (${serverDetails})` : ''}. Kiểm tra Authentication → Logs hoặc thử lại sau.`;
@@ -93,6 +92,9 @@ if (!(authForm instanceof HTMLFormElement)
   || !(sessionPanel instanceof HTMLElement)
   || !(sessionEmail instanceof HTMLElement)
   || !(signOutButton instanceof HTMLButtonElement)
+  || !(otpControls instanceof HTMLElement)
+  || !(otpInput instanceof HTMLInputElement)
+  || !(verifyOtpButton instanceof HTMLButtonElement)
   || !(applicationForm instanceof HTMLFormElement)
   || !(applicationFields instanceof HTMLFieldSetElement)
   || !(applicationStatus instanceof HTMLElement)
@@ -370,7 +372,7 @@ if (!config?.url || !config?.anonKey) {
       sessionPanel.hidden = !user;
       applicationFields.disabled = !user;
       if (user) {
-        sessionEmail.textContent = user.email || 'Email đã xác minh';
+        sessionEmail.textContent = user.phone || 'Đã xác thực';
         dashboard.hidden = true;
         applicationForm.hidden = true;
         refreshDashboard(user).catch((error) => {
@@ -385,31 +387,78 @@ if (!config?.url || !config?.anonKey) {
         applicationForm.hidden = false;
         applicationsList.replaceChildren();
         sessionEmail.textContent = '';
-        setStatus(authStatus, 'Nhập email để nhận liên kết đăng nhập một lần.');
+        otpControls.hidden = true;
+        otpInput.required = false;
+        otpInput.value = '';
+        setStatus(authStatus, 'Nhập số điện thoại để nhận mã OTP qua SMS.');
       }
     };
 
     authForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const emailInput = authForm.elements.namedItem('email');
-      if (!(emailInput instanceof HTMLInputElement)) throw new Error('Thiếu trường email đăng nhập.');
+      const phoneInput = authForm.elements.namedItem('phone');
+      if (!(phoneInput instanceof HTMLInputElement)) throw new Error('Thiếu trường số điện thoại đăng nhập.');
       const button = authForm.querySelector('button[type="submit"]');
-      if (!(button instanceof HTMLButtonElement)) throw new Error('Thiếu nút gửi liên kết đăng nhập.');
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Thiếu nút gửi mã OTP.');
+
+      const phone = normalizePhone(phoneInput.value);
+      if (!phone) {
+        setStatus(authStatus, 'Nhập số điện thoại hợp lệ theo định dạng +84 9xx xxx xxx hoặc 09xx xxx xxx.', true);
+        phoneInput.focus();
+        return;
+      }
 
       button.disabled = true;
-      setStatus(authStatus, 'Đang gửi liên kết xác minh...');
+      setStatus(authStatus, 'Đang gửi mã OTP qua SMS...');
       try {
         const { error } = await supabase.auth.signInWithOtp({
-          email: emailInput.value.trim(),
-          options: { emailRedirectTo: window.location.href.split('#')[0] }
+          phone
         });
         if (error) throw error;
-        setStatus(authStatus, 'Đã gửi liên kết đăng nhập một lần. Hãy mở email trên thiết bị này để tiếp tục.');
+        phoneInput.value = phone;
+        otpControls.hidden = false;
+        otpInput.required = true;
+        otpInput.focus();
+        setStatus(authStatus, `Đã gửi mã OTP đến ${phone}. Nhập mã SMS để tiếp tục.`);
       } catch (error) {
-        console.error('Không gửi được liên kết đăng nhập FINBIZ:', error);
-        setStatus(authStatus, `Không thể gửi liên kết đăng nhập: ${readableError(error)}`, true);
+        console.error('Không gửi được mã OTP SMS FINBIZ:', error);
+        setStatus(authStatus, `Không thể gửi mã OTP: ${readableError(error)}`, true);
       } finally {
         button.disabled = false;
+      }
+    });
+
+    verifyOtpButton.addEventListener('click', async () => {
+      const phoneInput = authForm.elements.namedItem('phone');
+      const phone = phoneInput instanceof HTMLInputElement ? normalizePhone(phoneInput.value) : null;
+      const token = otpInput.value.trim();
+      if (!phone) {
+        setStatus(authStatus, 'Nhập lại số điện thoại đã nhận mã OTP.', true);
+        return;
+      }
+      if (!/^\d{4,10}$/.test(token)) {
+        setStatus(authStatus, 'Nhập mã OTP gồm 4 đến 10 chữ số trong tin nhắn SMS.', true);
+        otpInput.focus();
+        return;
+      }
+
+      verifyOtpButton.disabled = true;
+      setStatus(authStatus, 'Đang xác minh mã OTP...');
+      try {
+        const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
+        if (error) throw error;
+        setStatus(authStatus, 'Xác minh thành công. Đang mở hồ sơ bảo mật...');
+      } catch (error) {
+        console.error('Không xác minh được mã OTP FINBIZ:', error);
+        setStatus(authStatus, `Mã OTP không hợp lệ hoặc đã hết hạn: ${readableError(error)}`, true);
+      } finally {
+        verifyOtpButton.disabled = false;
+      }
+    });
+    otpInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        verifyOtpButton.click();
       }
     });
 
