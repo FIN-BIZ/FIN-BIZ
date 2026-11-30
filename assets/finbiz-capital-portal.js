@@ -18,6 +18,8 @@ const fileInputs = Array.from(document.querySelectorAll('[data-document-category
 const uploadCount = document.getElementById('capitalUploadCount');
 const uploadSize = document.getElementById('capitalUploadSize');
 const categoryFileLists = Array.from(document.querySelectorAll('[data-category-files]'));
+const workflowLinks = Array.from(document.querySelectorAll('.capital-workflow-rail a[href^="#"]'));
+const workflowSteps = Array.from(document.querySelectorAll('.capital-workspace-progress > li'));
 const MAX_FILE_COUNT = 30;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_TOTAL_FILE_SIZE = 200 * 1024 * 1024;
@@ -38,6 +40,15 @@ const setStatus = (element, message, isError = false) => {
   element.textContent = message;
   element.classList.toggle('form-status-error', isError);
 };
+
+const setWorkflowStep = (activeIndex) => {
+  workflowSteps.forEach((step, index) => step.classList.toggle('is-current', index === activeIndex));
+  workflowLinks.forEach((link, index) => link.classList.toggle('is-current', index === activeIndex));
+};
+
+workflowLinks.forEach((link, index) => {
+  link.addEventListener('click', () => setWorkflowStep(index));
+});
 
 const readableError = (error) => {
   const originalMessage = String(error?.message || error?.msg || '');
@@ -84,7 +95,9 @@ if (!(authForm instanceof HTMLFormElement)
   || fileInputs.some((input) => !(input instanceof HTMLInputElement))
   || !(uploadCount instanceof HTMLElement)
   || !(uploadSize instanceof HTMLElement)
-  || categoryFileLists.length !== DOCUMENT_CATEGORIES.size) {
+  || categoryFileLists.length !== DOCUMENT_CATEGORIES.size
+  || workflowLinks.length !== 3
+  || workflowSteps.length !== 4) {
   throw new Error('Thiếu thành phần cần thiết trên trang Kết nối vốn.');
 }
 
@@ -639,6 +652,7 @@ if (!config?.url || !config?.anonKey) {
         }
 
         setStatus(applicationStatus, `Đã gửi hồ sơ thành công. Mã tiếp nhận: ${application.id}. FINBIZ sẽ liên hệ theo thông tin bạn đã cung cấp.`);
+        setWorkflowStep(3);
         applicationForm.reset();
         renderSelectedFiles();
         await refreshDashboard(user);

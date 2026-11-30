@@ -74,12 +74,45 @@
     <section class="capital-main wrap" id="gui-nhu-cau">
       <div class="capital-section-heading">
         <div>
-          <p class="eyebrow">KHỞI TẠO HỒ SƠ</p>
-          <h2>Hồ sơ kết nối vốn của doanh nghiệp</h2>
-          <p class="capital-section-lead">Điền thông tin liên hệ, sau đó tải các chứng từ hiện có vào từng nhóm.</p>
+          <p class="eyebrow">FINBIZ CAPITAL WORKSPACE</p>
+          <h2>Không gian hồ sơ kết nối vốn</h2>
+          <p class="capital-section-lead">Quản lý nhu cầu vốn, thông tin doanh nghiệp và tài liệu trong một quy trình bảo mật.</p>
         </div>
         <div class="capital-required-key"><span aria-hidden="true">*</span> Trường bắt buộc</div>
       </div>
+
+      <section class="capital-workspace-overview" aria-label="Tổng quan quy trình hồ sơ">
+        <div class="capital-workspace-overview-copy">
+          <span class="capital-workspace-mark" aria-hidden="true">F</span>
+          <div>
+            <p class="capital-card-kicker">FINBIZ CAPITAL</p>
+            <h3>Khởi tạo hồ sơ doanh nghiệp</h3>
+            <p>Gửi nhu cầu để FINBIZ rà soát và trao đổi phương án phù hợp. Hạn mức và điều kiện do đơn vị tài trợ xem xét.</p>
+          </div>
+        </div>
+        <span class="capital-workspace-security"><span aria-hidden="true">●</span> Khu vực lưu trữ riêng tư</span>
+      </section>
+
+      <ol class="capital-workspace-progress" aria-label="Các bước gửi hồ sơ">
+        <li class="is-current"><span>01</span><div><strong>Nhu cầu vốn</strong><small>Chọn phương án cần tư vấn</small></div></li>
+        <li><span>02</span><div><strong>Doanh nghiệp</strong><small>Cung cấp thông tin đơn vị</small></div></li>
+        <li><span>03</span><div><strong>Tài liệu</strong><small>Tải hồ sơ hiện có</small></div></li>
+        <li><span>04</span><div><strong>Gửi rà soát</strong><small>FINBIZ tiếp nhận hồ sơ</small></div></li>
+      </ol>
+
+      <div class="capital-workspace-layout">
+        <aside class="capital-workflow-rail" aria-label="Điều hướng hồ sơ">
+          <p class="capital-workflow-rail-title">NỘI DUNG HỒ SƠ</p>
+          <nav>
+            <a class="is-current" href="#fundingStep"><span>01</span><span><strong>Nhu cầu vốn</strong><small>Sản phẩm và số tiền</small></span></a>
+            <a href="#companyStep"><span>02</span><span><strong>Doanh nghiệp</strong><small>Thông tin pháp nhân</small></span></a>
+            <a href="#documentsStep"><span>03</span><span><strong>Tài liệu</strong><small>Hồ sơ đính kèm</small></span></a>
+          </nav>
+          <div class="capital-workflow-rail-note">
+            <span class="capital-workflow-rail-icon" aria-hidden="true">i</span>
+            <p>Bạn có thể gửi các giấy tờ đang có trước. FINBIZ sẽ liên hệ nếu cần bổ sung.</p>
+          </div>
+        </aside>
 
       <div class="capital-form-layout">
         <div class="capital-submission-column">
@@ -126,7 +159,7 @@
           <form class="capital-form-card" id="capitalLeadForm" onsubmit="return false">
             <fieldset class="capital-application-fields" id="capitalApplicationFields" disabled>
               <legend class="sr-only">Thông tin yêu cầu vốn và hồ sơ doanh nghiệp</legend>
-              <div class="capital-form-section">
+              <div class="capital-form-section" id="fundingStep">
                 <h3><span>1</span> Nhu cầu kết nối</h3>
                 <div class="capital-fields">
                   <div class="capital-field">
@@ -177,7 +210,7 @@
                 </div>
               </div>
 
-              <div class="capital-form-section">
+              <div class="capital-form-section" id="companyStep">
                 <h3><span>2</span> Thông tin liên hệ</h3>
                 <div class="capital-fields">
                   <div class="capital-field">
@@ -219,7 +252,7 @@
                 </div>
               </div>
 
-              <div class="capital-form-section capital-documents-section">
+              <div class="capital-form-section capital-documents-section" id="documentsStep">
                 <h3><span>3</span> Hồ sơ doanh nghiệp cần gửi</h3>
                 <p class="capital-documents-intro">Chọn tệp theo từng nhóm. Có thể gửi những tài liệu hiện có trước; chuyên viên FINBIZ sẽ trao đổi nếu cần bổ sung.</p>
                 <div class="capital-privacy-note">
@@ -332,6 +365,7 @@
           </section>
           <p class="capital-disclaimer">FINBIZ hỗ trợ tư vấn và kết nối; không phải tổ chức cho vay và không cam kết khoản vay được phê duyệt. Hạn mức, lãi suất, phí và điều kiện do đơn vị tài trợ quyết định.</p>
         </aside>
+      </div>
       </div>
     </section>
   </main>

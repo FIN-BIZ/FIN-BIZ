@@ -164,7 +164,7 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 174px 0 74px;
+  padding: 145px 0 32px;
   border: 0;
   background:
     radial-gradient(ellipse at 82% 18%, rgb(91 145 113 / 28%), transparent 36%),
@@ -184,8 +184,17 @@ body {
   content: "";
 }
 .capital-hero-inner {
-  grid-template-columns: minmax(0, 1.15fr) minmax(350px, .75fr);
-  gap: clamp(40px, 7vw, 90px);
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.capital-hero-copy h1 {
+  font-size: clamp(36px, 4vw, 48px);
+}
+.capital-hero-copy > p {
+  margin: 12px 0 16px !important;
+}
+.capital-hero-card {
+  display: none;
 }
 .capital-eyebrow {
   display: inline-flex;
@@ -331,6 +340,206 @@ body {
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 13px;
+}
+.capital-workspace-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 21px 24px;
+  border: 1px solid #dfe8e2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(26 56 39 / 4%);
+}
+.capital-workspace-overview-copy {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.capital-workspace-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: #174c3b;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.capital-workspace-overview .capital-card-kicker {
+  margin-bottom: 4px;
+}
+.capital-workspace-overview h3 {
+  margin: 0;
+  color: #1d2b25;
+  font-size: 17px;
+}
+.capital-workspace-overview-copy p:last-child {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.capital-workspace-security {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid #dce8df;
+  border-radius: 999px;
+  background: #f5f9f6;
+  color: #42604c;
+  font-size: 10px;
+}
+.capital-workspace-security span {
+  margin-right: 5px;
+  color: #31875a;
+  font-size: 8px;
+}
+.capital-workspace-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.capital-workspace-progress li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid #e1e8e3;
+  border-radius: 10px;
+  background: #fff;
+}
+.capital-workspace-progress li > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dce5de;
+  border-radius: 50%;
+  color: #748278;
+  font-size: 9px;
+  font-weight: 700;
+}
+.capital-workspace-progress li.is-current {
+  border-color: #9bb9a5;
+  background: #f3f8f4;
+}
+.capital-workspace-progress li.is-current > span {
+  border-color: #174c3b;
+  background: #174c3b;
+  color: #fff;
+}
+.capital-workspace-progress strong,
+.capital-workspace-progress small {
+  display: block;
+}
+.capital-workspace-progress strong {
+  color: #263a2e;
+  font-size: 10px;
+}
+.capital-workspace-progress small {
+  margin-top: 2px;
+  color: #78867d;
+  font-size: 9px;
+}
+.capital-workspace-layout {
+  display: grid;
+  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.capital-workflow-rail {
+  position: sticky;
+  top: 132px;
+  padding: 17px 12px;
+  border: 1px solid #e0e8e2;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(26 56 39 / 4%);
+}
+.capital-workflow-rail-title {
+  margin: 0 7px 12px;
+  color: #728078;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.capital-workflow-rail nav {
+  display: grid;
+  gap: 5px;
+}
+.capital-workflow-rail nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+.capital-workflow-rail nav a:hover,
+.capital-workflow-rail nav a.is-current {
+  background: #eef5f0;
+}
+.capital-workflow-rail nav a > span:first-child {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  color: #557361;
+  font-size: 9px;
+  font-weight: 700;
+}
+.capital-workflow-rail nav a.is-current > span:first-child {
+  border-color: #174c3b;
+  background: #174c3b;
+  color: #fff;
+}
+.capital-workflow-rail nav strong,
+.capital-workflow-rail nav small {
+  display: block;
+}
+.capital-workflow-rail nav strong {
+  color: #26382e;
+  font-size: 10px;
+}
+.capital-workflow-rail nav small {
+  margin-top: 2px;
+  color: #78867d;
+  font-size: 9px;
+}
+.capital-workflow-rail-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 15px 3px 0;
+  padding: 12px 8px 2px;
+  border-top: 1px solid #e8eee9;
+}
+.capital-workflow-rail-icon {
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f0eb;
+  color: #285d43;
+  font-size: 10px;
+  font-weight: 700;
+}
+.capital-workflow-rail-note p {
+  margin: 0;
+  color: #68786e;
+  font-size: 9px;
+  line-height: 1.5;
 }
 .capital-required-key {
   padding: 8px 11px;
@@ -995,8 +1204,20 @@ body {
 
 @media (max-width: 900px) {
   .capital-hero-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, .85fr);
-    gap: 28px;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .capital-hero-card {
+    display: none;
+  }
+  .capital-workspace-layout {
+    grid-template-columns: 1fr;
+  }
+  .capital-workflow-rail {
+    position: static;
+  }
+  .capital-workflow-rail nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .capital-form-layout {
     grid-template-columns: 1fr;
@@ -1028,6 +1249,39 @@ body {
   }
   .capital-main {
     padding-top: 42px;
+  }
+  .capital-workspace-overview {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 17px;
+  }
+  .capital-workspace-overview h3 {
+    font-size: 15px;
+  }
+  .capital-workspace-progress {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .capital-workspace-progress li {
+    gap: 7px;
+    padding: 9px;
+  }
+  .capital-workspace-progress li > span {
+    width: 26px;
+    height: 26px;
+  }
+  .capital-workspace-progress small {
+    font-size: 8px;
+  }
+  .capital-workflow-rail {
+    padding: 13px 10px;
+  }
+  .capital-workflow-rail nav {
+    grid-template-columns: 1fr;
+  }
+  .capital-form-section[id] {
+    scroll-margin-top: 125px;
   }
   .capital-section-heading {
     align-items: flex-start;
