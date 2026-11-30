@@ -107,6 +107,7 @@
             <a class="is-current" href="#fundingStep"><span>01</span><span><strong>Nhu cầu vốn</strong><small>Sản phẩm và số tiền</small></span></a>
             <a href="#companyStep"><span>02</span><span><strong>Doanh nghiệp</strong><small>Thông tin pháp nhân</small></span></a>
             <a href="#documentsStep"><span>03</span><span><strong>Tài liệu</strong><small>Hồ sơ đính kèm</small></span></a>
+            <a href="#reviewStep"><span>04</span><span><strong>Kiểm tra &amp; gửi</strong><small>Xem lại trước khi gửi</small></span></a>
           </nav>
           <div class="capital-workflow-rail-note">
             <span class="capital-workflow-rail-icon" aria-hidden="true">i</span>
@@ -156,10 +157,10 @@
             </div>
           </section>
 
-          <form class="capital-form-card" id="capitalLeadForm" onsubmit="return false">
+          <form class="capital-form-card" id="capitalLeadForm" novalidate onsubmit="return false">
             <fieldset class="capital-application-fields" id="capitalApplicationFields" disabled>
               <legend class="sr-only">Thông tin yêu cầu vốn và hồ sơ doanh nghiệp</legend>
-              <div class="capital-form-section" id="fundingStep">
+              <div class="capital-form-section capital-wizard-panel" id="fundingStep" data-wizard-panel>
                 <h3><span>1</span> Nhu cầu kết nối</h3>
                 <div class="capital-fields">
                   <div class="capital-field">
@@ -210,7 +211,7 @@
                 </div>
               </div>
 
-              <div class="capital-form-section" id="companyStep">
+              <div class="capital-form-section capital-wizard-panel" id="companyStep" data-wizard-panel hidden>
                 <h3><span>2</span> Thông tin liên hệ</h3>
                 <div class="capital-fields">
                   <div class="capital-field">
@@ -252,7 +253,7 @@
                 </div>
               </div>
 
-              <div class="capital-form-section capital-documents-section" id="documentsStep">
+              <div class="capital-form-section capital-documents-section capital-wizard-panel" id="documentsStep" data-wizard-panel hidden>
                 <h3><span>3</span> Hồ sơ doanh nghiệp cần gửi</h3>
                 <p class="capital-documents-intro">Chọn tệp theo từng nhóm. Có thể gửi những tài liệu hiện có trước; chuyên viên FINBIZ sẽ trao đổi nếu cần bổ sung.</p>
                 <div class="capital-privacy-note">
@@ -333,11 +334,23 @@
                 </div>
                 <small class="capital-upload-limits">PDF, Word, Excel, JPG hoặc PNG · tối đa 30 tệp · 20 MB mỗi tệp · tổng tối đa 200 MB</small>
               </div>
-              <label class="capital-consent">
-                <input type="checkbox" name="consent" required>
-                <span>Tôi xác nhận có quyền cung cấp các tài liệu này và đồng ý để FINBIZ tiếp nhận, lưu trữ hồ sơ nhằm tư vấn nhu cầu vốn, liên hệ và kết nối với đơn vị tài trợ phù hợp. <span>*</span></span>
-              </label>
-              <button class="capital-submit" type="submit">Gửi hồ sơ bảo mật <span aria-hidden="true">↗</span></button>
+              <section class="capital-form-section capital-wizard-panel capital-review-step" id="reviewStep" data-wizard-panel hidden>
+                <h3><span>4</span> Kiểm tra và gửi hồ sơ</h3>
+                <p class="capital-documents-intro">Rà soát thông tin bên dưới. Bạn có thể quay lại các bước trước để chỉnh sửa.</p>
+                <dl class="capital-review-summary" id="capitalReviewSummary"></dl>
+                <label class="capital-consent">
+                  <input type="checkbox" name="consent" required>
+                  <span>Tôi xác nhận có quyền cung cấp các tài liệu này và đồng ý để FINBIZ tiếp nhận, lưu trữ hồ sơ nhằm tư vấn nhu cầu vốn, liên hệ và kết nối với đơn vị tài trợ phù hợp. <span>*</span></span>
+                </label>
+                <p class="capital-review-note">Khi gửi, hồ sơ chuyển sang trạng thái đã tiếp nhận để FINBIZ bắt đầu rà soát.</p>
+              </section>
+              <div class="capital-wizard-actions">
+                <button class="capital-wizard-back" id="capitalWizardBack" type="button" hidden>← Quay lại</button>
+                <span class="capital-draft-state" id="capitalDraftStatus" role="status" aria-live="polite">Bản nháp được lưu an toàn trong tài khoản của bạn.</span>
+                <button class="capital-wizard-save" id="capitalSaveDraft" type="button">Lưu bản nháp</button>
+                <button class="capital-wizard-next" id="capitalWizardNext" type="button">Tiếp tục <span aria-hidden="true">›</span></button>
+                <button class="capital-submit capital-wizard-submit" id="capitalSubmitApplication" type="submit" hidden>Gửi hồ sơ bảo mật <span aria-hidden="true">↗</span></button>
+              </div>
               <p class="form-status" id="capitalApplicationStatus" role="status" aria-live="polite"></p>
             </fieldset>
           </form>

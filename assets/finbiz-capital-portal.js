@@ -20,11 +20,35 @@ const uploadSize = document.getElementById('capitalUploadSize');
 const categoryFileLists = Array.from(document.querySelectorAll('[data-category-files]'));
 const workflowLinks = Array.from(document.querySelectorAll('.capital-workflow-rail a[href^="#"]'));
 const workflowSteps = Array.from(document.querySelectorAll('.capital-workspace-progress > li'));
+const wizardPanels = Array.from(document.querySelectorAll('[data-wizard-panel]'));
+const wizardBackButton = document.getElementById('capitalWizardBack');
+const wizardNextButton = document.getElementById('capitalWizardNext');
+const saveDraftButton = document.getElementById('capitalSaveDraft');
+const submitApplicationButton = document.getElementById('capitalSubmitApplication');
+const draftStatus = document.getElementById('capitalDraftStatus');
+const reviewSummary = document.getElementById('capitalReviewSummary');
 const MAX_FILE_COUNT = 30;
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_TOTAL_FILE_SIZE = 200 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png']);
 const DOCUMENT_CATEGORIES = new Set(['legal', 'financial', 'operational', 'collateral']);
+const FORM_TO_COLUMN = {
+  businessType: 'business_type',
+  loanProduct: 'funding_need',
+  loanAmount: 'amount',
+  loanPurpose: 'loan_purpose',
+  loanTerm: 'loan_term',
+  collateralStatus: 'collateral_status',
+  company: 'company',
+  taxCode: 'tax_code',
+  industry: 'industry',
+  foundedYear: 'founded_year',
+  businessAddress: 'business_address',
+  website: 'website',
+  fullname: 'representative',
+  phone: 'phone',
+  note: 'note'
+};
 const MIME_TYPES = {
   pdf: 'application/pdf',
   doc: 'application/msword',
@@ -42,12 +66,76 @@ const setStatus = (element, message, isError = false) => {
 };
 
 const setWorkflowStep = (activeIndex) => {
-  workflowSteps.forEach((step, index) => step.classList.toggle('is-current', index === activeIndex));
-  workflowLinks.forEach((link, index) => link.classList.toggle('is-current', index === activeIndex));
+  workflowSteps.forEach((step, index) => {
+    step.classList.toggle('is-current', index === activeIndex);
+    if (index === activeIndex) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  });
+  workflowLinks.forEach((link, index) => {
+    link.classList.toggle('is-current', index === activeIndex);
+    if (index === activeIndex) link.setAttribute('aria-current', 'step');
+    else link.removeAttribute('aria-current');
+  });
+};
+
+let currentWizardStep = 0;
+let savedDraftDocuments = [];
+const setWizardStep = (activeIndex) => {
+  if (!Number.isInteger(activeIndex) || activeIndex < 0 || activeIndex >= wizardPanels.length) return;
+  currentWizardStep = activeIndex;
+  wizardPanels.forEach((panel, index) => { panel.hidden = index !== activeIndex; });
+  wizardBackButton.hidden = activeIndex === 0;
+  wizardNextButton.hidden = activeIndex === wizardPanels.length - 1;
+  submitApplicationButton.hidden = activeIndex !== wizardPanels.length - 1;
+  const consent = applicationForm.elements.namedItem('consent');
+  if (consent instanceof HTMLInputElement) consent.required = activeIndex === wizardPanels.length - 1;
+  setWorkflowStep(activeIndex);
+  if (activeIndex === wizardPanels.length - 1) updateReviewSummary();
+};
+
+const updateReviewSummary = () => {
+  if (!(reviewSummary instanceof HTMLElement)) return;
+  reviewSummary.replaceChildren();
+  for (const [name, label] of [
+    ['company', 'Doanh nghiệp'],
+    ['taxCode', 'Mã số thuế'],
+    ['businessType', 'Mô hình'],
+    ['industry', 'Ngành nghề'],
+    ['loanProduct', 'Nhu cầu vốn'],
+    ['loanAmount', 'Số vốn dự kiến'],
+    ['loanTerm', 'Thời hạn vay'],
+    ['collateralStatus', 'Tài sản bảo đảm'],
+    ['fullname', 'Người liên hệ'],
+    ['phone', 'Số điện thoại'],
+    ['businessAddress', 'Địa chỉ']
+  ]) {
+    const control = applicationForm.elements.namedItem(name);
+    if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)) continue;
+    const item = document.createElement('div');
+    const title = document.createElement('dt');
+    const value = document.createElement('dd');
+    title.textContent = label;
+    value.textContent = control.value.trim() || 'Chưa điền';
+    item.append(title, value);
+    reviewSummary.append(item);
+  }
+  const savedCount = savedDraftDocuments.length;
+  const selectedCount = fileInputs.reduce((total, input) => total + (input.files?.length || 0), 0);
+  const documentItem = document.createElement('div');
+  const documentLabel = document.createElement('dt');
+  const documentValue = document.createElement('dd');
+  documentLabel.textContent = 'Tài liệu';
+  documentValue.textContent = `${savedCount + selectedCount} tệp · ${savedCount} đã lưu`;
+  documentItem.append(documentLabel, documentValue);
+  reviewSummary.append(documentItem);
 };
 
 workflowLinks.forEach((link, index) => {
-  link.addEventListener('click', () => setWorkflowStep(index));
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    setWizardStep(index);
+    wizardPanels[index]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 });
 
 const readableError = (error) => {
@@ -75,7 +163,7 @@ const readableError = (error) => {
     return 'Yêu cầu đăng nhập đang bị giới hạn. Đợi một lúc rồi thử lại; nếu vẫn lỗi, kiểm tra Authentication → Logs trong Supabase.';
   }
 
-  return `Không thể đăng nhập bằng Google${serverDetails ? ` (${serverDetails})` : ''}. Kiểm tra cấu hình Google provider, URL callback và Authentication → Logs trong Supabase.`;
+  return `Không thể hoàn tất yêu cầu${serverDetails ? ` (${serverDetails})` : ''}. Kiểm tra kết nối và Authentication → Logs trong Supabase.`;
 };
 
 if (!(authForm instanceof HTMLFormElement)
@@ -88,6 +176,12 @@ if (!(authForm instanceof HTMLFormElement)
   || !(sessionPanel instanceof HTMLElement)
   || !(sessionEmail instanceof HTMLElement)
   || !(signOutButton instanceof HTMLButtonElement)
+  || !(wizardBackButton instanceof HTMLButtonElement)
+  || !(wizardNextButton instanceof HTMLButtonElement)
+  || !(saveDraftButton instanceof HTMLButtonElement)
+  || !(submitApplicationButton instanceof HTMLButtonElement)
+  || !(draftStatus instanceof HTMLElement)
+  || !(reviewSummary instanceof HTMLElement)
   || !(applicationForm instanceof HTMLFormElement)
   || !(applicationFields instanceof HTMLFieldSetElement)
   || !(applicationStatus instanceof HTMLElement)
@@ -96,10 +190,13 @@ if (!(authForm instanceof HTMLFormElement)
   || !(uploadCount instanceof HTMLElement)
   || !(uploadSize instanceof HTMLElement)
   || categoryFileLists.length !== DOCUMENT_CATEGORIES.size
-  || workflowLinks.length !== 3
+  || workflowLinks.length !== 4
+  || wizardPanels.length !== 4
   || workflowSteps.length !== 4) {
   throw new Error('Thiếu thành phần cần thiết trên trang Kết nối vốn.');
 }
+
+setWizardStep(0);
 
 if (!config?.url || !config?.anonKey) {
   setStatus(authStatus, 'Cổng tải hồ sơ đang chờ cấu hình Supabase. Vui lòng liên hệ FINBIZ qua số 0358 608 830 trong thời gian thiết lập.', true);
@@ -137,6 +234,7 @@ if (!config?.url || !config?.anonKey) {
       ? `${Math.max(1, Math.round(value / 1024))} KB`
       : `${(value / (1024 * 1024)).toFixed(2)} MB`;
     const statusDetails = {
+      draft: { label: 'Bản nháp', detail: 'Bạn có thể tiếp tục hoàn thiện hồ sơ bất cứ lúc nào.', step: 0 },
       received: { label: 'Đã tiếp nhận', detail: 'FINBIZ đã nhận thông tin và tài liệu của bạn.', step: 0 },
       reviewing: { label: 'Đang rà soát', detail: 'Hồ sơ đang được FINBIZ xem xét.', step: 1 },
       contacted: { label: 'Đã liên hệ', detail: 'FINBIZ đã cập nhật trao đổi với doanh nghiệp.', step: 2 },
@@ -155,6 +253,138 @@ if (!config?.url || !config?.anonKey) {
       element.textContent = text;
       parent.append(element);
       return element;
+    };
+    let activeDraftId = null;
+    let draftSavePromise = null;
+    let lastSavedSnapshot = '';
+    let autosaveTimer;
+    const formPayload = () => {
+      const data = new FormData(applicationForm);
+      return Object.fromEntries(Object.entries(FORM_TO_COLUMN).map(([fieldName, columnName]) => {
+        const value = String(data.get(fieldName) || '').trim();
+        return [columnName, fieldName === 'foundedYear' ? (value ? Number(value) : null) : value];
+      }));
+    };
+    const formSnapshot = () => JSON.stringify(formPayload());
+    const setDraftStatus = (message, isError = false) => setStatus(draftStatus, message, isError);
+    const removeSelectedFile = (input, file) => {
+      const transfer = new DataTransfer();
+      Array.from(input.files || []).forEach((selectedFile) => {
+        if (selectedFile !== file) transfer.items.add(selectedFile);
+      });
+      input.files = transfer.files;
+    };
+    const uploadSelectedDocuments = async (applicationId, user) => {
+      const categorizedFiles = fileInputs.flatMap((input) => {
+        const category = input.dataset.documentCategory;
+        if (!category || !DOCUMENT_CATEGORIES.has(category)) return [];
+        return Array.from(input.files || []).map((file) => ({ file, category, input }));
+      });
+      const files = categorizedFiles.map(({ file }) => file);
+      if (savedDraftDocuments.length + files.length > MAX_FILE_COUNT) {
+        throw new Error(`Tổng số tệp vượt quá ${MAX_FILE_COUNT}.`);
+      }
+      if (savedDraftDocuments.reduce((sum, item) => sum + Number(item.file_size || 0), 0)
+        + files.reduce((sum, file) => sum + file.size, 0) > MAX_TOTAL_FILE_SIZE) {
+        throw new Error('Tổng dung lượng tài liệu vượt quá 200 MB.');
+      }
+      const invalidFile = files.find((file) => {
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        return !extension || !ALLOWED_EXTENSIONS.has(extension) || file.size === 0 || file.size > MAX_FILE_SIZE;
+      });
+      if (invalidFile) {
+        throw new Error(`Tệp "${invalidFile.name}" không đúng định dạng hoặc vượt quá 20 MB.`);
+      }
+
+      for (const { file, category, input } of categorizedFiles) {
+        const extension = file.name.split('.').pop().toLowerCase();
+        const filePath = `${user.id}/${applicationId}/${category}/${crypto.randomUUID()}.${extension}`;
+        setDraftStatus(`Đang lưu tài liệu (${savedDraftDocuments.length + 1}/${savedDraftDocuments.length + categorizedFiles.length}): ${file.name}`);
+        const { error: uploadError } = await supabase.storage
+          .from('capital-documents')
+          .upload(filePath, file, { contentType: file.type || MIME_TYPES[extension], upsert: false });
+        if (uploadError) throw uploadError;
+        const { data: document, error: metadataError } = await supabase.from('capital_documents').insert({
+          application_id: applicationId,
+          owner_id: user.id,
+          document_type: category,
+          file_path: filePath,
+          file_name: file.name,
+          mime_type: file.type || MIME_TYPES[extension],
+          file_size: file.size
+        }).select('application_id, document_type, file_name, file_size, created_at').single();
+        if (metadataError) {
+          const { error: cleanupError } = await supabase.storage.from('capital-documents').remove([filePath]);
+          if (cleanupError) console.error('Không thể dọn tệp tải lên chưa có metadata:', cleanupError);
+          throw metadataError;
+        }
+        savedDraftDocuments.push(document);
+        removeSelectedFile(input, file);
+        renderSelectedFiles();
+      }
+    };
+    const saveDraft = async (uploadFiles = false) => {
+      if (draftSavePromise) {
+        await draftSavePromise;
+        if (formSnapshot() !== lastSavedSnapshot || (uploadFiles && fileInputs.some((input) => input.files?.length))) {
+          return saveDraft(uploadFiles);
+        }
+        return activeDraftId;
+      }
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user) throw new Error('Vui lòng đăng nhập để lưu bản nháp.');
+      const payload = formPayload();
+      const hasText = Array.from(applicationForm.elements).some((control) =>
+        control instanceof HTMLInputElement && control.type !== 'file' && control.type !== 'checkbox' && control.value.trim()
+      );
+      const hasSelectedFiles = fileInputs.some((input) => Boolean(input.files?.length));
+      if (!activeDraftId && !hasText && !hasSelectedFiles) {
+        setDraftStatus('Điền một vài thông tin hoặc chọn tài liệu trước khi lưu nháp.');
+        return null;
+      }
+
+      const snapshot = JSON.stringify(payload);
+      const operation = (async () => {
+        const draftData = {
+          ...payload,
+          owner_id: user.id,
+          status: 'draft',
+          draft_step: currentWizardStep,
+          updated_at: new Date().toISOString()
+        };
+        if (activeDraftId) {
+          const { data, error } = await supabase.from('capital_applications')
+            .update(draftData)
+            .eq('id', activeDraftId)
+            .eq('owner_id', user.id)
+            .eq('status', 'draft')
+            .select('id')
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error('Bản nháp không còn khả dụng. Tải lại danh sách hồ sơ để tiếp tục.');
+        } else {
+          const { data, error } = await supabase.from('capital_applications')
+            .insert(draftData)
+            .select('id')
+            .single();
+          if (error) throw error;
+          activeDraftId = data.id;
+        }
+        if (uploadFiles) await uploadSelectedDocuments(activeDraftId, user);
+        lastSavedSnapshot = snapshot;
+        const pendingFiles = fileInputs.reduce((total, input) => total + (input.files?.length || 0), 0);
+        const pendingNote = pendingFiles ? ` Còn ${pendingFiles} tệp đang chọn; nhấn “Lưu bản nháp” để tải chúng lên.` : '';
+        setDraftStatus(`Bản nháp đã lưu lúc ${new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short' }).format(new Date())}.${pendingNote}`);
+        return activeDraftId;
+      })();
+      draftSavePromise = operation;
+      try {
+        return await operation;
+      } finally {
+        draftSavePromise = null;
+      }
     };
     const buildPreliminaryAssessment = (application, documents) => {
       const categories = new Set(documents.map((document) => document.document_type));
@@ -232,8 +462,8 @@ if (!config?.url || !config?.anonKey) {
         const header = document.createElement('div');
         header.className = 'capital-application-card-head';
         const identity = document.createElement('div');
-        appendText(identity, 'h4', '', application.company);
-        appendText(identity, 'p', 'capital-application-card-meta', `Mã hồ sơ ${application.id} · Gửi ${formatDate(application.created_at)}`);
+        appendText(identity, 'h4', '', application.company || 'Bản nháp chưa đặt tên');
+        appendText(identity, 'p', 'capital-application-card-meta', `Mã hồ sơ ${application.id} · ${application.status === 'draft' ? 'Lưu gần nhất' : 'Gửi'} ${formatDate(application.updated_at || application.created_at)}`);
         const badge = appendText(header, 'span', 'capital-status-badge', status.label);
         if (application.status === 'closed') badge.classList.add('is-neutral');
         header.prepend(identity);
@@ -251,24 +481,32 @@ if (!config?.url || !config?.anonKey) {
         for (const [label, value] of factItems) {
           const fact = document.createElement('div');
           appendText(fact, 'dt', '', label);
-          appendText(fact, 'dd', '', value);
+          appendText(fact, 'dd', '', value || 'Chưa điền');
           facts.append(fact);
         }
         card.append(facts);
-        renderAssessment(card, application, appDocuments);
+        if (application.status === 'draft') {
+          const resumeButton = appendText(card, 'button', 'capital-draft-resume', 'Tiếp tục hoàn thiện bản nháp');
+          resumeButton.type = 'button';
+          resumeButton.addEventListener('click', () => resumeDraft(application, appDocuments));
+        } else {
+          renderAssessment(card, application, appDocuments);
+        }
 
-        const progress = document.createElement('ol');
-        progress.className = 'capital-application-progress';
-        const progressSteps = ['Đã gửi', 'FINBIZ rà soát', 'Trao đổi cùng doanh nghiệp'];
-        progressSteps.forEach((label, index) => {
-          const item = document.createElement('li');
-          if (index < status.step) item.classList.add('is-complete');
-          if (index === status.step) item.classList.add('is-current');
-          appendText(item, 'span', 'capital-progress-marker', index < status.step ? '✓' : String(index + 1));
-          appendText(item, 'span', 'capital-progress-label', label);
-          progress.append(item);
-        });
-        card.append(progress);
+        if (application.status !== 'draft') {
+          const progress = document.createElement('ol');
+          progress.className = 'capital-application-progress';
+          const progressSteps = ['Đã gửi', 'FINBIZ rà soát', 'Trao đổi cùng doanh nghiệp'];
+          progressSteps.forEach((label, index) => {
+            const item = document.createElement('li');
+            if (index < status.step) item.classList.add('is-complete');
+            if (index === status.step) item.classList.add('is-current');
+            appendText(item, 'span', 'capital-progress-marker', index < status.step ? '✓' : String(index + 1));
+            appendText(item, 'span', 'capital-progress-label', label);
+            progress.append(item);
+          });
+          card.append(progress);
+        }
 
         const history = document.createElement('details');
         history.className = 'capital-document-history';
@@ -288,6 +526,10 @@ if (!config?.url || !config?.anonKey) {
           appendText(history, 'p', 'capital-dashboard-status', 'Chưa có giấy tờ được ghi nhận.');
         }
         card.append(history);
+        if (application.status === 'draft') {
+          applicationsList.append(card);
+          continue;
+        }
 
         const supplementForm = document.createElement('form');
         supplementForm.className = 'capital-supplement';
@@ -326,12 +568,30 @@ if (!config?.url || !config?.anonKey) {
         applicationsList.append(card);
       }
     };
+    const resumeDraft = (application, documents) => {
+      applicationForm.reset();
+      activeDraftId = application.id;
+      savedDraftDocuments = documents;
+      for (const [fieldName, columnName] of Object.entries(FORM_TO_COLUMN)) {
+        const control = applicationForm.elements.namedItem(fieldName);
+        if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) {
+          control.value = application[columnName] == null ? '' : String(application[columnName]);
+        }
+      }
+      lastSavedSnapshot = formSnapshot();
+      setWizardStep(Math.min(3, Math.max(0, Number(application.draft_step) || 0)));
+      renderSelectedFiles();
+      setDraftStatus(`Đang tiếp tục bản nháp · lưu lần cuối ${formatDate(application.updated_at || application.created_at)}.`);
+      dashboard.hidden = true;
+      applicationForm.hidden = false;
+      applicationForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const refreshDashboard = async (user) => {
       const request = ++dashboardRequest;
       setStatus(authStatus, 'Đang tải hồ sơ của bạn...');
       const { data: applications, error: applicationsError } = await supabase
         .from('capital_applications')
-        .select('id, company, business_type, funding_need, amount, status, created_at, industry, founded_year, collateral_status')
+        .select('id, owner_id, company, business_type, funding_need, amount, status, created_at, updated_at, draft_step, tax_code, industry, founded_year, business_address, website, loan_purpose, loan_term, collateral_status, representative, phone, note')
         .eq('owner_id', user.id)
         .order('created_at', { ascending: false });
       if (applicationsError) throw applicationsError;
@@ -357,6 +617,13 @@ if (!config?.url || !config?.anonKey) {
       setStatus(authStatus, '');
     };
     newApplicationButton.addEventListener('click', () => {
+      activeDraftId = null;
+      savedDraftDocuments = [];
+      lastSavedSnapshot = '';
+      applicationForm.reset();
+      renderSelectedFiles();
+      setWizardStep(0);
+      setDraftStatus('Bản nháp được lưu an toàn trong tài khoản của bạn.');
       dashboard.hidden = true;
       applicationForm.hidden = false;
       applicationForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -378,10 +645,17 @@ if (!config?.url || !config?.anonKey) {
         });
       } else {
         dashboardRequest += 1;
+        window.clearTimeout(autosaveTimer);
         dashboard.hidden = true;
         applicationForm.hidden = false;
         applicationsList.replaceChildren();
         sessionEmail.textContent = '';
+        activeDraftId = null;
+        savedDraftDocuments = [];
+        lastSavedSnapshot = '';
+        applicationForm.reset();
+        renderSelectedFiles();
+        setWizardStep(0);
         setStatus(authStatus, 'Đăng nhập bằng Google để mở hồ sơ bảo mật.');
       }
     };
@@ -437,6 +711,16 @@ if (!config?.url || !config?.anonKey) {
         const categoryList = categoryFileLists.find((list) => list.dataset.categoryFiles === category);
         if (!(categoryList instanceof HTMLElement)) throw new Error(`Thiếu danh sách tệp cho nhóm ${category}.`);
         categoryList.replaceChildren();
+        savedDraftDocuments
+          .filter((document) => document.document_type === category)
+          .forEach((document) => {
+            const item = document.createElement('li');
+            item.className = 'is-saved-file';
+            const name = document.createElement('span');
+            name.textContent = document.file_name;
+            item.append(name);
+            categoryList.append(item);
+          });
         Array.from(input.files || []).forEach((file, index) => {
           selectedFiles.push(file);
           const categoryItem = document.createElement('li');
@@ -460,10 +744,71 @@ if (!config?.url || !config?.anonKey) {
 
         });
       }
-      const totalSize = selectedFiles.reduce((total, file) => total + file.size, 0);
-      uploadCount.textContent = `${selectedFiles.length}/${MAX_FILE_COUNT} tệp đã chọn`;
+      const savedCount = savedDraftDocuments.length;
+      const totalSize = savedDraftDocuments.reduce((total, file) => total + Number(file.file_size || 0), 0)
+        + selectedFiles.reduce((total, file) => total + file.size, 0);
+      uploadCount.textContent = `${savedCount + selectedFiles.length}/${MAX_FILE_COUNT} tệp · ${savedCount} đã lưu`;
       uploadSize.textContent = `${(totalSize / (1024 * 1024)).toFixed(2)} MB / 200 MB`;
     };
+    const validateWizardPanel = (panel) => {
+      for (const control of panel.querySelectorAll('input, select, textarea')) {
+        if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) {
+          if (!control.checkValidity()) {
+            control.reportValidity();
+            return false;
+          }
+        }
+      }
+      return true;
+    };
+    wizardNextButton.addEventListener('click', () => {
+      if (!validateWizardPanel(wizardPanels[currentWizardStep])) return;
+      setWizardStep(currentWizardStep + 1);
+      wizardPanels[currentWizardStep].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (activeDraftId) {
+        saveDraft(false).catch((error) => {
+          console.error('Không thể lưu tiến độ bản nháp FINBIZ:', error);
+          setDraftStatus(`Không thể lưu tiến độ: ${readableError(error)}`, true);
+        });
+      }
+    });
+    wizardBackButton.addEventListener('click', () => {
+      setWizardStep(currentWizardStep - 1);
+      wizardPanels[currentWizardStep].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (activeDraftId) {
+        saveDraft(false).catch((error) => {
+          console.error('Không thể lưu tiến độ bản nháp FINBIZ:', error);
+          setDraftStatus(`Không thể lưu tiến độ: ${readableError(error)}`, true);
+        });
+      }
+    });
+    saveDraftButton.addEventListener('click', async () => {
+      saveDraftButton.disabled = true;
+      try {
+        await saveDraft(true);
+      } catch (error) {
+        console.error('Không thể lưu bản nháp hồ sơ FINBIZ:', error);
+        setDraftStatus(`Không thể lưu bản nháp: ${readableError(error)}`, true);
+      } finally {
+        saveDraftButton.disabled = false;
+      }
+    });
+    const scheduleDraftAutosave = () => {
+      updateReviewSummary();
+      if (applicationFields.disabled) return;
+      setDraftStatus('Có thay đổi chưa lưu. Đang tự động lưu...');
+      window.clearTimeout(autosaveTimer);
+      autosaveTimer = window.setTimeout(async () => {
+        try {
+          await saveDraft(false);
+        } catch (error) {
+          console.error('Không thể tự động lưu bản nháp FINBIZ:', error);
+          setDraftStatus(`Không thể tự động lưu: ${readableError(error)}. Nhấn “Lưu bản nháp” để thử lại.`, true);
+        }
+      }, 1200);
+    };
+    applicationForm.addEventListener('input', scheduleDraftAutosave);
+    applicationForm.addEventListener('change', scheduleDraftAutosave);
     fileInputs.forEach((input) => {
       input.addEventListener('change', renderSelectedFiles);
       const dropzone = input.closest('.capital-dropzone');
@@ -563,6 +908,17 @@ if (!config?.url || !config?.anonKey) {
 
     applicationForm.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (currentWizardStep !== wizardPanels.length - 1) setWizardStep(wizardPanels.length - 1);
+      for (let index = 0; index < wizardPanels.length; index += 1) {
+        const valid = Array.from(wizardPanels[index].querySelectorAll('input, select, textarea'))
+          .every((control) => !(control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement)
+            || control.checkValidity());
+        if (!valid) {
+          setWizardStep(index);
+          validateWizardPanel(wizardPanels[index]);
+          return;
+        }
+      }
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) {
         setStatus(applicationStatus, `Không xác minh được phiên đăng nhập: ${readableError(sessionError)}`, true);
@@ -570,100 +926,45 @@ if (!config?.url || !config?.anonKey) {
       }
       const user = sessionData.session?.user;
       if (!user) {
-        setStatus(applicationStatus, 'Vui lòng đăng nhập qua email trước khi gửi hồ sơ.', true);
+        setStatus(applicationStatus, 'Vui lòng đăng nhập bằng Google trước khi gửi hồ sơ.', true);
         return;
       }
 
-      const categorizedFiles = fileInputs.flatMap((input) => {
-        const category = input.dataset.documentCategory;
-        if (!category || !DOCUMENT_CATEGORIES.has(category)) return [];
-        return Array.from(input.files || []).map((file) => ({ file, category }));
-      });
-      const files = categorizedFiles.map(({ file }) => file);
-      if (!files.length || files.length > MAX_FILE_COUNT) {
-        setStatus(applicationStatus, `Chọn từ 1 đến ${MAX_FILE_COUNT} tệp hồ sơ.`, true);
-        return;
-      }
-      if (files.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_FILE_SIZE) {
-        setStatus(applicationStatus, 'Tổng dung lượng hồ sơ vượt quá 200 MB.', true);
-        return;
-      }
-      const invalidFile = files.find((file) => {
-        const extension = file.name.split('.').pop()?.toLowerCase();
-        return !extension || !ALLOWED_EXTENSIONS.has(extension) || file.size === 0 || file.size > MAX_FILE_SIZE;
-      });
-      if (invalidFile) {
-        setStatus(applicationStatus, `Tệp "${invalidFile.name}" không đúng định dạng hoặc vượt quá 20 MB.`, true);
+      if (!savedDraftDocuments.length && !fileInputs.some((input) => input.files?.length)) {
+        setWizardStep(2);
+        setStatus(applicationStatus, 'Tải ít nhất một tài liệu trước khi gửi hồ sơ.', true);
         return;
       }
 
-      const submitButton = applicationForm.querySelector('button[type="submit"]');
-      if (!(submitButton instanceof HTMLButtonElement)) throw new Error('Thiếu nút gửi hồ sơ.');
-      submitButton.disabled = true;
-      setStatus(applicationStatus, 'Đang lưu thông tin và tải hồ sơ lên kho riêng tư...');
-
-      let applicationId;
+      submitApplicationButton.disabled = true;
+      saveDraftButton.disabled = true;
+      setStatus(applicationStatus, 'Đang lưu bản nháp, tài liệu và gửi hồ sơ...');
+      let applicationId = activeDraftId;
       try {
-        const formData = new FormData(applicationForm);
-        const { data: application, error: applicationError } = await supabase
-          .from('capital_applications')
-          .insert({
-            owner_id: user.id,
-            business_type: String(formData.get('businessType') || ''),
-            funding_need: String(formData.get('loanProduct') || ''),
-            amount: String(formData.get('loanAmount') || ''),
-            company: String(formData.get('company') || ''),
-            representative: String(formData.get('fullname') || ''),
-            phone: String(formData.get('phone') || ''),
-            note: String(formData.get('note') || ''),
-            tax_code: String(formData.get('taxCode') || ''),
-            industry: String(formData.get('industry') || ''),
-            founded_year: Number(formData.get('foundedYear') || 0) || null,
-            business_address: String(formData.get('businessAddress') || ''),
-            website: String(formData.get('website') || ''),
-            loan_purpose: String(formData.get('loanPurpose') || ''),
-            loan_term: String(formData.get('loanTerm') || ''),
-            collateral_status: String(formData.get('collateralStatus') || '')
-          })
-          .select('id')
-          .single();
-        if (applicationError) throw applicationError;
-        applicationId = application.id;
+        applicationId = await saveDraft(true);
+        if (!applicationId) throw new Error('Không tạo được bản nháp hồ sơ.');
+        const { error: submitError } = await supabase.rpc('submit_capital_application', {
+          application_id: applicationId
+        });
+        if (submitError) throw submitError;
 
-        for (const [index, { file, category }] of categorizedFiles.entries()) {
-          setStatus(applicationStatus, `Đang tải hồ sơ lên kho riêng tư (${index + 1}/${categorizedFiles.length}): ${file.name}`);
-          const extension = file.name.split('.').pop().toLowerCase();
-          const filePath = `${user.id}/${application.id}/${category}/${crypto.randomUUID()}.${extension}`;
-          const { error: uploadError } = await supabase.storage
-            .from('capital-documents')
-            .upload(filePath, file, { contentType: file.type || MIME_TYPES[extension], upsert: false });
-          if (uploadError) throw uploadError;
-
-          const { error: metadataError } = await supabase.from('capital_documents').insert({
-            application_id: application.id,
-            owner_id: user.id,
-            document_type: category,
-            file_path: filePath,
-            file_name: file.name,
-            mime_type: file.type || MIME_TYPES[extension],
-            file_size: file.size
-          });
-          if (metadataError) throw metadataError;
-        }
-
-        setStatus(applicationStatus, `Đã gửi hồ sơ thành công. Mã tiếp nhận: ${application.id}. FINBIZ sẽ liên hệ theo thông tin bạn đã cung cấp.`);
+        setStatus(applicationStatus, `Đã gửi hồ sơ thành công. Mã tiếp nhận: ${applicationId}. FINBIZ sẽ liên hệ theo thông tin bạn đã cung cấp.`);
         setWorkflowStep(3);
+        activeDraftId = null;
+        savedDraftDocuments = [];
         applicationForm.reset();
+        setWizardStep(0);
         renderSelectedFiles();
         await refreshDashboard(user);
       } catch (error) {
         console.error('Không thể lưu hồ sơ kết nối vốn:', error);
         const partialMessage = applicationId
-          ? `Thông tin đã tạo mã ${applicationId}, nhưng chưa thể xác nhận tải đủ tài liệu: `
-          : 'Chưa thể lưu thông tin hồ sơ: ';
+          ? `Bản nháp ${applicationId} được giữ lại; bạn có thể tiếp tục sau khi xử lý lỗi: `
+          : 'Chưa thể tạo bản nháp để gửi: ';
         setStatus(applicationStatus, `${partialMessage}${readableError(error)}. Vui lòng liên hệ 0358 608 830 để được hỗ trợ.`, true);
       } finally {
-        submitButton.disabled = false;
+        submitApplicationButton.disabled = false;
+        saveDraftButton.disabled = false;
       }
     });
   }
